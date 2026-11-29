@@ -433,6 +433,26 @@ describe('Podium', () => {
             ]);
         });
 
+        it('preserves falsy reasons thrown by synchronous handlers', async () => {
+
+            const emitter = new Podium.Podium('test');
+            const reasons = [undefined, null, false, 0, ''];
+
+            for (const reason of reasons) {
+                emitter.on('test', () => {
+
+                    throw reason;
+                });
+            }
+
+            emitter.on('test', () => 'later');
+
+            expect(await emitter.gauge('test')).to.equal([
+                ...reasons.map((reason) => ({ status: 'rejected', reason })),
+                { status: 'fulfilled', value: 'later' }
+            ]);
+        });
+
         // Tests below are adapted from emit()
 
         it('returns callbacks in order added', () => {
